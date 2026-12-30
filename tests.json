@@ -1,0 +1,18 @@
+{
+  "about": "Protects the provider layer and the safety rules, using made-up provider replies.",
+  "suites": [
+    {
+      "name": "Offline tests",
+      "checks": "Provider replies, errors, limits and who may run commands.",
+      "run": "python -m unittest discover -s tests -v"
+    },
+    {
+      "name": "Python names",
+      "checks": "Files only use functions and settings that their neighbors still define.",
+      "check": "python-names"
+    }
+  ],
+  "gaps": [
+    "No test connects to Discord or a real AI provider."
+  ]
+}
