@@ -6,6 +6,7 @@ This file records notable changes to Multi-Provider LLM Orchestrator.
 
 ### Added
 
+- `.env.example` now lists the optional `DISCORD_CATEGORY` and `EXPORT_PATH` settings.
 - Added comments that mark code shared with a sibling project and note where the two versions differ.
 
 ### Changed
