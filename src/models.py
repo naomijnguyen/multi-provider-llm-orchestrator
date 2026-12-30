@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import anthropic
 import openai
+
+from ._shared.generation import Generation
 
 if TYPE_CHECKING:
     from .config import Config, ModelConfig
@@ -32,43 +33,6 @@ MAX_RETRIES = 3
 # Discord's per-message limit is 2000 characters. This is the bot's default
 # ceiling; channels.py chunks anything longer rather than dropping it.
 MAX_RESPONSE_LEN = 1900
-
-
-# SHARED: One response, plus whether it finished or was cut short. Same fields and properties in
-# the sibling project. Library: shared/python generation.py.
-@dataclass(frozen=True)
-class Generation:
-    """A response plus the facts you need to know whether it was cut short."""
-    text: str
-    finish_reason: str          # "stop" | "length" | "error" | provider value
-    raw_chars: int              # length before any truncation of ours
-    truncated_by_us: bool       # did max_len clip it
-    # Extended thinking. None means "this provider does not report it", which
-    # is not the same as zero.
-    #
-    # Presence and content are separate facts. Some recorded responses had
-    # thinking blocks but no visible thinking text. Counting those blocks
-    # from text length alone would incorrectly report absence.
-    thinking_blocks: int | None = None
-    thinking_chars: int | None = None   # None = present but not exposed
-
-    # Optional provider-reported metadata, not a standardized measure of effort.
-    # Missing fields stay None; availability depends on model and API settings.
-    reasoning_tokens: int | None = None
-    # Provider-returned reasoning text, if exposed. This is not evidence of
-    # access to a model's complete internal reasoning.
-    reasoning_text: str | None = None
-
-    @property
-    def had_thinking(self) -> bool | None:
-        """Whether the response includes positive reasoning metadata, if known."""
-        if self.reasoning_tokens is not None:
-            return self.reasoning_tokens > 0
-        return None if self.thinking_blocks is None else self.thinking_blocks > 0
-
-    @property
-    def hit_token_cap(self) -> bool:
-        return self.finish_reason == "length"
 
 
 async def generate(

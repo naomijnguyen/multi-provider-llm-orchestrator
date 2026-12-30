@@ -8,6 +8,10 @@ This file records notable changes to Multi-Provider LLM Orchestrator.
 
 - Added comments that mark code shared with a sibling project and note where the two versions differ.
 
+### Changed
+
+- The response measures, recalculation, response record, database connection and message splitting now come from one shared source, copied into `src/_shared`. Behavior is unchanged.
+
 ## v0.1.0 - 2026-09-12
 
 The first public source-inspection release. See the [release notes](docs/RELEASE.md) for the checks behind it.

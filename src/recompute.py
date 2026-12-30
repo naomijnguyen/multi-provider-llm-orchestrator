@@ -16,40 +16,15 @@ those are facts about the API call and cannot be recovered from the text.
 
 from __future__ import annotations
 
-import csv
-import os
 import sys
 
+from ._shared.recompute import recompute as _recompute
 from .measures import measure
 
 
-# SHARED: Reruns the measures over a saved CSV and swaps the new file in at the end.
-# the sibling project has the same code with one difference: it recalculates is_error from the
-# text, while this copy leaves it alone. Library: shared/python recompute.py, where the protected
-# columns are a parameter.
 def recompute(path: str) -> tuple[int, int]:
-    with open(path, newline="", encoding="utf-8") as fh:
-        reader = csv.DictReader(fh)
-        fields = reader.fieldnames or []
-        rows = list(reader)
-
-    changed = 0
-    for row in rows:
-        new = measure(row["response"], row["model"])
-        # Only keys already in the file, so a CSV written by an older version
-        # does not silently gain columns its header cannot hold.
-        for k, v in new.items():
-            if k != "is_error" and k in fields and str(v) != row[k]:
-                row[k] = v
-                changed += 1
-
-    tmp = path + ".tmp"
-    with open(tmp, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
-    os.replace(tmp, path)   # atomic: never leave a half-written results file
-    return len(rows), changed
+    """Update one CSV in place. Returns (rows, changed cells)."""
+    return _recompute(path, measure)
 
 
 def main() -> None:

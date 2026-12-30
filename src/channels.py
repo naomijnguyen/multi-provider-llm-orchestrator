@@ -7,47 +7,12 @@ from typing import TYPE_CHECKING
 
 import discord
 
+from ._shared.text_chunks import DISCORD_LIMIT, chunk
+
 if TYPE_CHECKING:
     from .config import ModelConfig
 
 log = logging.getLogger(__name__)
-
-# Discord's hard per-message limit is 2000; leave a little room.
-DISCORD_LIMIT = 1990
-
-
-# SHARED: Splits long text into Discord-sized messages, at a paragraph, line, sentence or word
-# break when it can. Same code in the sibling project. Library: shared/python text_chunks.py.
-def chunk(content: str, limit: int = DISCORD_LIMIT) -> list[str]:
-    """Split content into Discord-sized pieces, preferring clean breaks.
-
-    Paragraph breaks first, then line breaks, then sentence ends, and only
-    mid-word as a last resort. The bot used to hard-truncate at 1900 instead,
-    which silently dropped the end of anything longer — including the approval
-    footer on a long draft.
-    """
-    if len(content) <= limit:
-        return [content]
-
-    out: list[str] = []
-    rest = content
-    while len(rest) > limit:
-        window = rest[:limit]
-        cut = -1
-        for sep in ("\n\n", "\n", ". ", "! ", "? ", " "):
-            found = window.rfind(sep)
-            # Only accept a break in the last third, else we make tiny messages.
-            if found > limit // 3:
-                cut = found + len(sep)
-                break
-        if cut <= 0:
-            cut = limit
-        out.append(rest[:cut].rstrip())
-        rest = rest[cut:].lstrip()
-    if rest:
-        out.append(rest)
-    return out
-
 
 # SHARED: Finds the club's category and channels, and creates any that are missing. Because of
 # that, a changed category name makes a new category. Same code in the sibling project.

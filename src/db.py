@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import sqlite3
-from contextlib import contextmanager
 from datetime import datetime
-from typing import Any, Generator
+from typing import Any
+
+from ._shared.sqlite import connect as _connect
 
 
 # SHARED: Creates the tables if they are missing. The sibling project also stores each response's
@@ -35,25 +36,6 @@ def init_db(path: str) -> None:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         """)
-
-
-# SHARED: Opens the database, saves on success and always closes it. Every function in this file
-# uses it. Same code in the sibling project. Library: shared/python sqlite.py.
-@contextmanager
-def _connect(path: str) -> Generator[sqlite3.Connection, None, None]:
-    conn = sqlite3.connect(path)
-    conn.row_factory = sqlite3.Row
-    # Durability. The scheduler scrapes on a timer while the bot handles
-    # commands, so writes interleave. WAL survives that; the default rollback
-    # journal is what left the old bookclub.db with a corrupt b-tree page.
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=FULL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    try:
-        yield conn
-        conn.commit()
-    finally:
-        conn.close()
 
 
 # ── Posts ──────────────────────────────────────────────────────────
