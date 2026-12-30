@@ -31,6 +31,8 @@ log = logging.getLogger(__name__)
 MAX_POSTS_PER_RUN = 3
 
 
+# SHARED: The Discord bot. The sibling project has a matching class, but the two
+# differ in startup, publishing and what they store. The notes below mark where.
 class BookClubBot(commands.Bot):
     def __init__(self, config: Config) -> None:
         intents = discord.Intents.default()
@@ -46,6 +48,8 @@ class BookClubBot(commands.Bot):
         # channels, on the same budget, building context from the same reads.
         self._club_lock = asyncio.Lock()
 
+    # SHARED: Runs once at startup and sets up the database. The sibling project also checks
+    # every key and marks posts left half-finished as failed.
     async def setup_hook(self) -> None:
         db.init_db(self.config.db_path)
         log.info("Database initialized at %s", self.config.db_path)
@@ -61,12 +65,16 @@ class BookClubBot(commands.Bot):
         )
         log.info("Channels ready: %s", list(self.club_channels.keys()))
 
+    # SHARED: Does nothing here, because publishing is turned off in this edition. In
+    # the sibling project the owner's check mark publishes a draft to LessWrong.
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent) -> None:
         """External publishing is disabled in the public source edition."""
         return
 
     # ── Interactive: respond when Jen posts in channels ─────────
 
+    # SHARED: Lets the models reply when the owner posts, in the club's own server and channels.
+    # The sibling project checks only for the owner.
     async def on_message(self, message: discord.Message) -> None:
         """When Jen posts in #reading-room or #gossip, models respond."""
         # Let commands still work
@@ -164,6 +172,9 @@ class BookClubBot(commands.Bot):
         async with self._club_lock:
             await self._process_new_posts()
 
+    # SHARED: One full round: fetch, announce, discuss, draft, gossip. The sibling project marks
+    # a post as processing before the first message. This copy does not, so a crash leaves the
+    # post waiting to be done again.
     async def _process_new_posts(self) -> None:
         from .scraper import scrape_feed
 
@@ -231,6 +242,8 @@ class BookClubBot(commands.Bot):
         # already hold the club lock, and asyncio.Lock is not reentrant.
         await self._gossip_round()
 
+    # SHARED: Private notes first, then a group discussion where each model sees the earlier
+    # replies. Same steps in the sibling project, which also saves the prompt and input.
     async def _discuss_post(self, channel: discord.TextChannel, post: dict) -> None:
         """Have each model jot notes, then share their take on a post."""
         article_text = post.get("content") or post["title"]
@@ -312,6 +325,8 @@ class BookClubBot(commands.Bot):
             # Small delay between models so it feels like a conversation
             await asyncio.sleep(2)
 
+    # SHARED: Asks Claude for a draft. This copy expects Claude to be in the list and raises an
+    # error if it is not. The sibling project skips the step instead.
     async def _draft_comment(self, channel: discord.TextChannel, post: dict) -> None:
         """Pick a model to draft a polished LessWrong comment."""
         # Grab the discussion so far
@@ -355,6 +370,8 @@ class BookClubBot(commands.Bot):
         async with self._club_lock:
             await self._gossip_round()
 
+    # SHARED: One round of gossip. Call it only while holding the club lock. Same steps in
+    # the sibling project, which also saves the prompt and input.
     async def _gossip_round(self) -> None:
         gossip_ch = self.club_channels.get("gossip")
         if gossip_ch is None:

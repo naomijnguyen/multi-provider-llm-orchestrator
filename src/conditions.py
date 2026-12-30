@@ -28,6 +28,8 @@ from .personas import IDENTITY, _READING_PROMPTS, _READING_SHARED
 CONDITIONS = ("baseline", "identity_only", "persona_only", "full")
 
 #: Which factor is present in each cell, for analysis.
+# SHARED: The four cells of the 2x2 design. experiment.py also reads this to label each row. Same
+# in the sibling project.
 FACTORS: dict[str, dict[str, bool]] = {
     "baseline":      {"identity": False, "persona": False},
     "identity_only": {"identity": True,  "persona": False},
@@ -36,6 +38,9 @@ FACTORS: dict[str, dict[str, bool]] = {
 }
 
 
+# SHARED: Builds the system prompt for one cell. The task text is in all four cells, so only the
+# identity line and the voice change. Same code in the sibling project. Library: shared/python
+# conditions.py, with the prompts passed in.
 def system_prompt(model_name: str, condition: str) -> str:
     """Build the system prompt for one cell of the design."""
     if condition not in FACTORS:
@@ -51,6 +56,9 @@ def system_prompt(model_name: str, condition: str) -> str:
     return body
 
 
+# SHARED: The article prompt, worded the same for every model and condition. The 4000-character
+# cut here matches the article_chars_used column in experiment.py, so change both together. Same
+# code in the sibling project. Library: shared/python conditions.py.
 def user_message(title: str, author: str | None, url: str, content: str) -> str:
     """The article prompt. Identical across all conditions and models."""
     by = f" by {author}" if author else ""

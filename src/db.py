@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import Any, Generator
 
 
+# SHARED: Creates the tables if they are missing. The sibling project also stores each response's
+# prompt and input, and adds those columns to older databases. This copy does neither.
 def init_db(path: str) -> None:
     with _connect(path) as conn:
         conn.executescript("""
@@ -35,6 +37,8 @@ def init_db(path: str) -> None:
         """)
 
 
+# SHARED: Opens the database, saves on success and always closes it. Every function in this file
+# uses it. Same code in the sibling project. Library: shared/python sqlite.py.
 @contextmanager
 def _connect(path: str) -> Generator[sqlite3.Connection, None, None]:
     conn = sqlite3.connect(path)
@@ -54,6 +58,8 @@ def _connect(path: str) -> Generator[sqlite3.Connection, None, None]:
 
 # ── Posts ──────────────────────────────────────────────────────────
 
+# SHARED: Saves a post once. A repeat returns None, which is how scraper.py knows a post is not
+# new. Same code in the sibling project, as are the other post functions they both have.
 def insert_post(
     path: str,
     *,
@@ -106,6 +112,8 @@ def get_recent_posts(path: str, limit: int = 10) -> list[dict[str, Any]]:
 
 # ── Responses ─────────────────────────────────────────────────────
 
+# SHARED: Saves one model response. The sibling project can also keep the prompt and input the
+# model saw; this copy cannot.
 def insert_response(
     path: str,
     *,
@@ -124,6 +132,7 @@ def insert_response(
         return cur.lastrowid  # type: ignore[return-value]
 
 
+# SHARED: The reading and approval functions from here down are the same in the sibling project.
 def get_responses_for_post(
     path: str, post_id: int, response_type: str | None = None
 ) -> list[dict[str, Any]]:

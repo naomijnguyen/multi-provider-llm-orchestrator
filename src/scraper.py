@@ -17,6 +17,9 @@ DEFAULT_FEEDS = [
 ]
 
 
+# SHARED: Reads each feed and returns only the posts that were new to the database. bot.py and
+# experiment.py both use it. Same code in the sibling project. Library: shared/python feeds.py,
+# with the database functions passed in.
 def scrape_feed(db_path: str, feed_urls: list[str] | None = None) -> list[dict]:
     """Fetch each feed and store any new posts. Returns list of newly added posts."""
     new_posts: list[dict] = []
@@ -71,6 +74,8 @@ def _scrape_one(db_path: str, feed_url: str) -> list[dict]:
     return new_posts
 
 
+# SHARED: Turns feed HTML into plain text with a blank line between blocks. Same code in
+# the sibling project. Library: shared/python feeds.py.
 def _extract_text(html: str) -> str:
     """Strip HTML tags and return clean text, preserving paragraph breaks."""
     soup = BeautifulSoup(html, "html.parser")

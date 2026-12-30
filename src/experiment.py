@@ -56,6 +56,8 @@ FIELDS = [
 ]
 
 
+# SHARED: Runs one generation and builds its CSV row. The sibling project has the same function,
+# but it decides is_error from the text alone; this copy also uses the provider's result.
 async def _one(sem, config, model_cfg, cond, paper, rep, run_id):
     async with sem:
         # max_len=None: the 1900-char cut exists for Discord. Applying it here
@@ -112,6 +114,9 @@ async def _one(sem, config, model_cfg, cond, paper, rep, run_id):
     return row
 
 
+# SHARED: Runs the whole experiment and writes each row as it finishes. This copy checks the
+# request first and refuses to reuse an output folder. The sibling project reuses the folder and
+# overwrites earlier results.
 async def run(config: Config, n_papers: int, reps: int, out_dir: str,
               only_models: list[str] | None = None,
               reuse_papers: str | None = None) -> str:

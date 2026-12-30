@@ -34,6 +34,8 @@ MAX_RETRIES = 3
 MAX_RESPONSE_LEN = 1900
 
 
+# SHARED: One response, plus whether it finished or was cut short. Same fields and properties in
+# the sibling project. Library: shared/python generation.py.
 @dataclass(frozen=True)
 class Generation:
     """A response plus the facts you need to know whether it was cut short."""
@@ -82,6 +84,9 @@ async def generate(
     )).text
 
 
+# SHARED: The one path for every model call. An error comes back as a labelled placeholder, not
+# an exception. This copy refuses a call with no key or model id; the sibling project instead
+# skips providers that failed its startup check.
 async def generate_detailed(
     config: Config,
     model: ModelConfig,
@@ -117,6 +122,8 @@ async def generate_detailed(
     return Generation(text, reason, raw, False, **extra)
 
 
+# SHARED: Calls Claude and joins every text block. If there is no text, this copy marks it as an
+# error; the sibling project returns it as a normal result.
 async def _call_anthropic(
     config: Config,
     model: ModelConfig,
@@ -158,6 +165,9 @@ async def _call_anthropic(
     }
 
 
+# SHARED: Calls OpenAI, Google and xAI through one API shape, and learns which token setting each
+# model accepts. For an empty reply, this copy returns an error with no text; the sibling project
+# returns a joke placeholder.
 async def _call_openai_compat(
     config: Config,
     model: ModelConfig,

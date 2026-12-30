@@ -20,6 +20,9 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 
+# SHARED: Checks the settings, adds the commands and starts the bot. The sibling project has the
+# same outline. This copy will not start without an owner id; that one warns and continues, and
+# it also checks the token's shape.
 def main() -> None:
     config = Config()
 
@@ -42,6 +45,8 @@ def main() -> None:
 
     bot = BookClubBot(config)
 
+    # SHARED: Limits commands to the owner, in the configured server. The sibling project checks
+    # only the owner.
     def _is_owner(ctx: commands.Context) -> bool:
         """Every command spends provider tokens, so gate them on the owner."""
         return (config.owner_id is not None
@@ -94,6 +99,8 @@ def main() -> None:
     # Connecting never starts paid scheduled work.
     original_on_ready = bot.on_ready
 
+    # SHARED: Runs each time Discord connects. This copy waits for `!club start` before any timed
+    # work. The sibling project starts the timed jobs here.
     async def on_ready_with_scheduler() -> None:
         await original_on_ready()
         log.info("Journal Club connected. Use !club start to enable scheduled work.")

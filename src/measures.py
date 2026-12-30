@@ -40,6 +40,9 @@ _SELF_BYLINE = re.compile(
 )
 
 
+# SHARED: Turns one response into the numbers the experiment compares: length, formatting and
+# identity claims. experiment.py and recompute.py both call it. Same code in the sibling project.
+# Library: shared/python measures.py, where the model names are a parameter.
 def measure(text: str, model_name: str) -> dict:
     """Behavioral measures. Structure and formatting, plus identity claims."""
     words = re.findall(r"\b[\w'-]+\b", text)

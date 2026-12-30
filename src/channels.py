@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 DISCORD_LIMIT = 1990
 
 
+# SHARED: Splits long text into Discord-sized messages, at a paragraph, line, sentence or word
+# break when it can. Same code in the sibling project. Library: shared/python text_chunks.py.
 def chunk(content: str, limit: int = DISCORD_LIMIT) -> list[str]:
     """Split content into Discord-sized pieces, preferring clean breaks.
 
@@ -47,6 +49,8 @@ def chunk(content: str, limit: int = DISCORD_LIMIT) -> list[str]:
     return out
 
 
+# SHARED: Finds the club's category and channels, and creates any that are missing. Because of
+# that, a changed category name makes a new category. Same code in the sibling project.
 async def ensure_channels(
     guild: discord.Guild, channel_names: list[str], category_name: str = "Models Only (+Jen)"
 ) -> dict[str, discord.TextChannel]:
@@ -68,6 +72,8 @@ async def ensure_channels(
     return channels
 
 
+# SHARED: Reuses one webhook per model in each channel. They are found by name, so renaming
+# `bookclub-...` would create new ones. Same code in the sibling project.
 async def get_or_create_webhook(
     channel: discord.TextChannel, model: ModelConfig
 ) -> discord.Webhook:
@@ -84,6 +90,8 @@ async def get_or_create_webhook(
     return webhook
 
 
+# SHARED: Posts text under a model's name and avatar, with a plain message as the fallback. This
+# copy also turns off @mentions in what models write; the sibling project does not.
 async def post_as_model(
     channel: discord.TextChannel,
     model: ModelConfig,
@@ -115,6 +123,7 @@ async def post_as_model(
     return message  # type: ignore[return-value]
 
 
+# SHARED: Announces a new article. Same code in the sibling project.
 async def post_new_post_announcement(
     channel: discord.TextChannel,
     title: str,
@@ -130,6 +139,8 @@ async def post_new_post_announcement(
     )
 
 
+# SHARED: Posts a draft comment for review only. The sibling project adds a check mark reaction
+# that lets the owner approve publishing.
 async def post_draft(
     channel: discord.TextChannel,
     model: ModelConfig,

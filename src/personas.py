@@ -3,6 +3,8 @@
 # ── Identity anchors ─────────────────────────────────────────────
 # These get prepended to every prompt so models never forget who they are.
 
+# SHARED: One short identity line per model, added to the front of every prompt. Same text in
+# the sibling project. The voices stay in each project, not in the library.
 IDENTITY: dict[str, str] = {
     "claude": (
         "You are Claude, made by Anthropic. You are NOT GPT, Gemini, or Grok. "
@@ -23,6 +25,8 @@ IDENTITY: dict[str, str] = {
 }
 
 
+# SHARED: Puts the identity line in front of a channel prompt. conditions.py joins the two parts
+# the same way. Same code in the sibling project.
 def _with_identity(name: str, prompt: str) -> str:
     """Prepend the identity anchor to any prompt."""
     return f"{IDENTITY[name]}\n\n{prompt}"
@@ -80,6 +84,8 @@ READING_PROMPTS = {k: _with_identity(k, v) for k, v in _READING_PROMPTS.items()}
 
 # ── Drafting: polished comments for LessWrong ────────────────────
 
+# SHARED: The drafting prompt. The sibling project has the same prompt except for the opening:
+# this one says the comment is only a draft for review, that one says it will be posted publicly.
 DRAFT_PROMPT = (
     "You are drafting a possible LessWrong comment for the operator to review. "
     "It will not be posted automatically.\n\n"

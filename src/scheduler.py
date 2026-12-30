@@ -29,6 +29,9 @@ def is_running(bot: BookClubBot) -> bool:
     return sched is not None and sched.running
 
 
+# SHARED: Starts the two timed jobs, and does nothing if they are already running. Same code in
+# the sibling project, but the callers differ: here it waits for `!club start`, there main.py
+# starts it when Discord connects.
 def start_scheduler(bot: BookClubBot) -> AsyncIOScheduler | None:
     """Start the periodic jobs. Returns None if the club is already running."""
     if is_running(bot):
@@ -75,6 +78,8 @@ def start_scheduler(bot: BookClubBot) -> AsyncIOScheduler | None:
     return scheduler
 
 
+# SHARED: Stops both jobs without waiting for one in progress. Same code in the sibling project.
+# Used by `!club stop`; the other project also calls it during bot shutdown.
 def stop_scheduler(bot: BookClubBot) -> bool:
     """Stop the periodic jobs. Returns False if it wasn't running."""
     if not is_running(bot):
@@ -86,6 +91,7 @@ def stop_scheduler(bot: BookClubBot) -> bool:
     return True
 
 
+# SHARED: The status line for `!club status`. Same code in the sibling project.
 def describe(bot: BookClubBot) -> str:
     """One-line human-readable state, for !club status."""
     if not is_running(bot):

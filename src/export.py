@@ -45,6 +45,8 @@ FIELDS = [
 ]
 
 
+# SHARED: Tells model, bot and human messages apart. Models post through webhooks, so a webhook
+# id means a model. Same code in the sibling project.
 def _speaker_kind(msg: discord.Message) -> str:
     """Models post through webhooks; the bot posts announcements as itself."""
     if msg.webhook_id:
@@ -54,6 +56,9 @@ def _speaker_kind(msg: discord.Message) -> str:
     return "human"
 
 
+# SHARED: Reads the club's channels and writes one CSV row per message. It only reads from
+# Discord. Same code in the sibling project. Not in the library, because it depends on Discord
+# and this channel list.
 async def _export(config: Config, out_path: str) -> None:
     intents = discord.Intents.default()
     intents.message_content = True

@@ -23,6 +23,10 @@ import sys
 from .measures import measure
 
 
+# SHARED: Reruns the measures over a saved CSV and swaps the new file in at the end.
+# the sibling project has the same code with one difference: it recalculates is_error from the
+# text, while this copy leaves it alone. Library: shared/python recompute.py, where the protected
+# columns are a parameter.
 def recompute(path: str) -> tuple[int, int]:
     with open(path, newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)

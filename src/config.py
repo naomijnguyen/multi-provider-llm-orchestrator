@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path=os.path.join(os.getcwd(), ".env"), override=False)
 
 
+# SHARED: Reads a whole number from the environment, or 0 if it is missing or malformed. Same
+# code in the sibling project.
 def _int_or_zero(name: str) -> int:
     """Parse an integer env var, or 0 if unset or malformed.
 
@@ -21,6 +23,8 @@ def _int_or_zero(name: str) -> int:
     except ValueError:
         return 0
 
+# SHARED: Describes one model: its name, provider and look in Discord. Same fields in
+# the sibling project.
 @dataclass(frozen=True) 
 class ModelConfig:
     name: str
@@ -35,6 +39,8 @@ class ModelConfig:
  
 
 
+# SHARED: The four models in the club. The sibling project has the same list, but names each
+# model id in the code instead of reading it from the environment.
 MODELS: list[ModelConfig] = [
     ModelConfig( 
         name="claude",
@@ -69,6 +75,8 @@ MODELS: list[ModelConfig] = [
 ]
 
 
+# SHARED: All settings in one place. The sibling project has the same shape plus a LessWrong
+# token, and it removes stray whitespace from keys. This copy uses keys as written.
 @dataclass(frozen=True)
 class Config:
     # Empty/0 means unset or unparseable — see _int_or_zero. main.py checks.
@@ -124,6 +132,7 @@ class Config:
         }[provider]
 
 
+# SHARED: The channels the bot creates and export.py reads. Same list in the sibling project.
 CHANNEL_NAMES = [
     "new-posts",
     "reading-room",
