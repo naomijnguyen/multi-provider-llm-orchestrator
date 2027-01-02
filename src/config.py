@@ -97,6 +97,10 @@ class Config:
         default_factory=lambda: int(os.environ.get("SCRAPE_INTERVAL_HOURS", "2")) 
     )
 
+    club_session: str = field(default_factory=lambda: os.getenv("CLUB_SESSION", "default"))
+    club_daily_limit: int = field(default_factory=lambda: int(os.getenv("CLUB_DAILY_REQUESTS", "64")))
+    club_run_limit: int = field(default_factory=lambda: int(os.getenv("CLUB_RUN_REQUESTS", "36")))
+
     db_path: str = field(default_factory=lambda: os.environ.get("DB_PATH", "bookclub.db"))
 
     # Feeds the club reads. Alignment Forum is a view over the same database as

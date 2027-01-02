@@ -7,6 +7,7 @@ import anthropic
 import openai
 
 from ._shared.generation import Generation
+from .club_safety import Budget, Halt
 
 if TYPE_CHECKING:
     from .config import Config, ModelConfig
@@ -42,7 +43,7 @@ async def generate(
     user_message: str,
     max_tokens: int = 2048,
 ) -> str:
-    """Text only. The bot's entry point."""
+    """Text-only convenience wrapper. The bot consumes structured results."""
     return (await generate_detailed(
         config, model, system_prompt, user_message, max_tokens
     )).text
@@ -58,24 +59,27 @@ async def generate_detailed(
     user_message: str,
     max_tokens: int = 2048,
     max_len: int | None = MAX_RESPONSE_LEN,
+    *, budget: Budget | None = None,
 ) -> Generation:
     """Generate a response, routing to the correct SDK.
 
-    max_len=None disables our own truncation. The experiment passes None: the
-    1900-char cut exists for Discord, and applying it to data written to CSV
-    would censor response length, which is one of the measures.
+    max_len=None preserves full text for measurement and for chunked bot posts.
+    For metered calls the bot reserves the first attempt. Any additional
+    parameter negotiation below requires a separate reservation.
     """
     try:
         if not model.model_id or not config.api_key_for(model.provider):
             raise ValueError("Configure a model ID and provider key before generation.")
         if model.provider == "anthropic":
             text, reason, extra = await _call_anthropic(
-                config, model, system_prompt, user_message, max_tokens)
+                config, model, system_prompt, user_message, max_tokens, budget)
         else:
             text, reason, extra = await _call_openai_compat(
-                config, model, system_prompt, user_message, max_tokens)
+                config, model, system_prompt, user_message, max_tokens, budget)
+    except Halt:
+        raise
     except Exception as e:
-        log.exception("Error calling %s: %s", model.name, e)
+        log.error("Error calling %s: %s", model.name, type(e).__name__)
         return Generation(
             f"*[{model.display_name} is having a moment and couldn't respond: {type(e).__name__}]*",
             "error", 0, False)
@@ -94,14 +98,17 @@ async def _call_anthropic(
     system_prompt: str,
     user_message: str,
     max_tokens: int,
+    budget: Budget | None = None,
 ) -> tuple[str, str, dict]:
     client_key = ("anthropic", None, config.api_key_for("anthropic"))
+    if budget is not None:
+        client_key += ("metered",)
     client = _CLIENTS.get(client_key)
     if client is None:
         client = _CLIENTS[client_key] = anthropic.AsyncAnthropic(
             api_key=config.api_key_for("anthropic"),
             timeout=REQUEST_TIMEOUT_S,
-            max_retries=MAX_RETRIES,
+            max_retries=0 if budget else MAX_RETRIES,
         )
     response = await client.messages.create(
         model=model.model_id,
@@ -110,7 +117,12 @@ async def _call_anthropic(
         messages=[{"role": "user", "content": user_message}],
     )
     # stop_reason: "end_turn" when it finished, "max_tokens" when it was cut off.
-    reason = "length" if response.stop_reason == "max_tokens" else "stop"
+    reason = {"end_turn": "stop", "stop_sequence": "stop", "max_tokens": "length"}.get(
+        response.stop_reason, response.stop_reason or "unknown"
+    )
+
+    if budget is None and reason != "length":
+        reason = "stop"  # preserve historical experiment normalization
 
     # Text need not be the first block. Historical debugging linked first-block
     # assumptions to pilot failures; the record audit alone cannot prove cause.
@@ -138,14 +150,17 @@ async def _call_openai_compat(
     system_prompt: str,
     user_message: str,
     max_tokens: int,
+    budget: Budget | None = None,
 ) -> tuple[str, str, dict]:
     client_key = (model.provider, model.base_url, config.api_key_for(model.provider))
+    if budget is not None:
+        client_key += ("metered",)
     client = _CLIENTS.get(client_key)
     if client is None:
         kwargs: dict = {
             "api_key": config.api_key_for(model.provider),
             "timeout": REQUEST_TIMEOUT_S,
-            "max_retries": MAX_RETRIES,
+            "max_retries": 0 if budget else MAX_RETRIES,
         }
         if model.base_url:
             kwargs["base_url"] = model.base_url
@@ -165,6 +180,8 @@ async def _call_openai_compat(
              else ["max_tokens", "max_completion_tokens"])
     response = None
     for i, param in enumerate(names):
+        if i and budget is not None:
+            budget.reserve()  # additional parameter negotiation request
         try:
             response = await client.chat.completions.create(
                 model=model.model_id, messages=messages, **{param: max_tokens}
@@ -178,7 +195,7 @@ async def _call_openai_compat(
             log.info("%s rejects max_tokens; using max_completion_tokens", model.name)
     choice = response.choices[0]
     text = choice.message.content or ""
-    reason = choice.finish_reason or "stop"
+    reason = choice.finish_reason or ("unknown" if budget else "stop")
 
     # Preserve optional vendor metadata without treating missing values as zero
     # or assuming that different providers measure the same thing.

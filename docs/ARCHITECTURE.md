@@ -6,6 +6,14 @@
 
 Model-specific note channels separate the prompts and outputs. The code does not itself establish per-model private Discord permissions; channel access depends on server/category configuration.
 
+### Speaker and memory boundaries
+
+Each article starts a fresh list of delivered replies. Later speakers see earlier replies from this list. The drafter receives the same list only after every discussion speaker succeeds. Individual notes remain separate. A failure leaves no placeholder in future prompts. An incomplete discussion is marked partial or failed, and a failed draft is recorded separately. A database claim precedes article processing. Check interrupted or processing rows against Discord before manually retrying, since sends and database writes cannot commit atomically.
+
+Scheduled and manual gossip share a snapshot of up to ten successful gossip replies from the same server, owner, channel and session. The next round sees the new replies. No article titles or interactive owner text enter that snapshot. Interactive turns use up to nine in-process messages, drawn from the owner's successful turns and model replies delivered in the same scope. They do not read channel history. Restarting clears that buffer. Repetition among speakers does not provide independent evidence for a claim.
+
+`club_safety.py` reserves requests transactionally in SQLite. A pause changes a generation counter so that an in-flight result stays invalid even after immediate resume. See the [operator controls](SETUP.md#bot-limits-and-memory).
+
 ## Pilot experiment
 
 `experiment.py` reuses `models.py` but does not start Discord. `conditions.py` composes four conditions from `personas.py`. Each request receives an article excerpt and a first-response task. `measures.py` calculates text measures, and the runner writes each completed response with its condition and generation metadata.

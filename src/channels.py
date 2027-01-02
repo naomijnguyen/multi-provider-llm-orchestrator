@@ -100,7 +100,7 @@ async def post_new_post_announcement(
     await channel.send(
         f"📚 **New post{author_str}:**\n"
         f"**{title}**\n"
-        f"{url}"
+        f"{url}", allowed_mentions=discord.AllowedMentions.none(),
     )
 
 

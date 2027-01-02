@@ -43,6 +43,12 @@ def main() -> None:
     if config.owner_id is None:
         sys.exit("DISCORD_OWNER_ID must be configured before starting the bot.")
 
+    bot = build_bot(config)
+    bot.run(config.discord_token, log_handler=None)
+
+
+def build_bot(config: Config) -> BookClubBot:
+    """Register commands without connecting to Discord."""
     bot = BookClubBot(config)
 
     # SHARED: Limits commands to the owner, in the configured server. The sibling project checks
@@ -58,36 +64,40 @@ def main() -> None:
     @commands.check(_is_owner)
     async def cmd_scrape(ctx: commands.Context) -> None:
         """Manually trigger a scrape + discussion cycle."""
-        await ctx.send("🔍 Scraping LessWrong for new posts...")
-        await bot.process_new_posts()
-        await ctx.send("✅ Done!")
+        await ctx.send(await bot.process_new_posts(ctx.message.id))
 
     @bot.command(name="gossip")
     @commands.check(_is_owner)
     async def cmd_gossip(ctx: commands.Context) -> None:
         """Manually trigger a gossip round."""
-        await ctx.send("💬 Starting gossip round...")
-        await bot._generate_gossip()
+        await ctx.send(await bot._generate_gossip(ctx.message.id))
 
     @bot.command(name="club")
     @commands.check(_is_owner)
     async def cmd_club(ctx: commands.Context, action: str = "status") -> None:
-        """!club start | stop | status — control the scheduled runs."""
+        """!club start | stop | status | pause | resume"""
         action = action.lower()
-        if action == "start":
+        if action in ("pause", "resume"):
+            bot.budget.set_paused(action == "pause")
+            await ctx.send(bot.budget.status())
+        elif action == "start":
             started = start_scheduler(bot)
             await ctx.send("▶️ Club started." if started else "Already running.")
         elif action == "stop":
             await ctx.send("⏹️ Club stopped." if stop_scheduler(bot) else "Not running.")
         else:
-            await ctx.send(describe(bot))
+            await ctx.send(describe(bot) + "\n" + bot.budget.status())
 
     @bot.command(name="status")
     @commands.check(_is_owner)
     async def cmd_status(ctx: commands.Context) -> None:
         """Show bot status."""
         from . import db
-        posts = db.get_recent_posts(config.db_path, limit=5)
+        room = bot.club_channels.get("reading-room")
+        if room is None or ctx.channel.id != room.id:
+            await ctx.send("Use !status in the reading room.")
+            return
+        posts = db.get_recent_posts(bot.store(room), limit=5)
         if not posts:
             await ctx.send("No posts yet. Run `!scrape` to get started.")
             return
@@ -107,7 +117,7 @@ def main() -> None:
 
     bot.on_ready = on_ready_with_scheduler  # type: ignore[assignment]
 
-    bot.run(config.discord_token, log_handler=None)
+    return bot
 
 
 if __name__ == "__main__":

@@ -45,6 +45,8 @@ This source-inspection edition comes from the original Python implementation, wi
 
 Live generation spends provider tokens. Starting the Discord application connects to a server and can create channels and webhooks. Scheduled work now requires the owner's explicit `!club start` command. Neither entry point is an offline demo. No credentials or saved study data are included here.
 
+The Discord bot isolates conversation memory by server, owner, channel and study session. Later speakers can respond to earlier successful replies. Request limits, automatic pause on repeated failures and owner controls are described in [bot limits and memory](docs/SETUP.md#bot-limits-and-memory).
+
 Draft comments remain in Discord for manual review. External publishing code and credential settings are not included.
 
 Read the project story on [Jennifer's portfolio](https://www.naomijnguyen.com/?doc=journal-club-evals).

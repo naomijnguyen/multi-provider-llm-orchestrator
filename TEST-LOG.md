@@ -2,7 +2,15 @@
 
 > Protects the provider layer and the safety rules, using made-up provider replies.
 
-**Latest result: Passed** · December 30, 2026 · version `51ef594`
+## Conversation safety update
+
+The local offline suite passed 36 tests, including 16 bot safety tests in `tests/test_club_safety.py`. The checks use temporary SQLite databases, synthetic Discord events and mocked provider responses. They exercise sequential peer replies, scoped history, incomplete generations, draft gating, a concurrent budget race, daily rollover, failure pause and owner controls. No live delivery, provider billing or server permissions were tested.
+
+Run `python -m unittest discover -s tests -v` to repeat the suite.
+
+## Earlier baseline
+
+**Earlier baseline: Passed** · December 30, 2026 · version `51ef594`
 
 | Suite | What it checks | Result | Passed | Failed | Skipped | Time |
 |---|---|---|---|---|---|---|

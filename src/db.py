@@ -157,7 +157,15 @@ def get_recent_gossip(path: str, limit: int = 20) -> list[dict[str, Any]]:
     with _connect(path) as conn:
         rows = conn.execute(
             """SELECT * FROM responses WHERE response_type = 'gossip'
-               ORDER BY created_at DESC LIMIT ?""",
+               ORDER BY created_at DESC, id DESC LIMIT ?""",
             (limit,),
         ).fetchall()
         return [dict(r) for r in rows]
+
+
+def claim_post(path: str, post_id: int) -> bool:
+    """Claim before posting. Interrupted work requires explicit review."""
+    with _connect(path) as conn:
+        return bool(conn.execute(
+            "UPDATE posts SET status='processing' WHERE id=? AND status='new'", (post_id,)
+        ).rowcount)
